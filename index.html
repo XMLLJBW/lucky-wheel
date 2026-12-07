@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>幸运转盘</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+            padding: 20px 10px;
+        }
+        h1 {
+            color: #fff;
+            font-size: 6vw;
+            margin-bottom: 3vh;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            letter-spacing: 4px;
+            text-align: center;
+        }
+        .wheel-wrap {
+            position: relative;
+            width: 80vw;
+            height: 80vw;
+            max-width: 500px;
+            max-height: 500px;
+            min-width: 300px;
+            min-height: 300px;
+        }
+        .ring {
+            position: absolute;
+            top: -3%;
+            left: -3%;
+            right: -3%;
+            bottom: -3%;
+            border-radius: 50%;
+            border: 2px dashed rgba(255, 215, 0, 0.3);
+            -webkit-animation: rotate 30s linear infinite;
+            animation: rotate 30s linear infinite;
+            z-index: 0;
+        }
+        @-webkit-keyframes rotate { from { -webkit-transform: rotate(0deg); } to { -webkit-transform: rotate(360deg); } }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .pointer {
+            position: absolute;
+            top: -1%;
+            left: 50%;
+            -webkit-transform: translateX(-50%);
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 4vw solid transparent;
+            border-right: 4vw solid transparent;
+            border-top: 8vw solid #ffd700;
+            z-index: 10;
+        }
+        .pointer::after {
+            content: '';
+            position: absolute;
+            top: -9vw;
+            left: -2vw;
+            width: 4vw;
+            height: 4vw;
+            min-width: 18px;
+            min-height: 18px;
+            background: radial-gradient(circle, #ffd700 30%, #ff8c00 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 3vw solid #ffd700;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.4), inset 0 0 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 1;
+        }
+        .spin-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            -webkit-transform: translate(-50%, -50%);
+            transform: translate(-50%, -50%);
+            width: 18vw;
+            height: 18vw;
+            min-width: 80px;
+            min-height: 80px;
+            max-width: 110px;
+            max-height: 110px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ff6b6b 0%, #c92a2a 100%);
+            color: #fff;
+            border: 4px solid #fff;
+            font-size: 4vw;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.6);
+            z-index: 20;
+            letter-spacing: 2px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .spin-btn:active {
+            -webkit-transform: translate(-50%, -50%) scale(0.92);
+            transform: translate(-50%, -50%) scale(0.92);
+        }
+        .spin-btn[disabled] {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .result {
+            margin-top: 4vh;
+            min-height: 6vh;
+            font-size: 5vw;
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+            text-align: center;
+            letter-spacing: 2px;
+            padding: 0 10px;
+            word-break: break-all;
+        }
+        .result.show {
+            -webkit-animation: pop 0.5s ease-out;
+            animation: pop 0.5s ease-out;
+        }
+        @-webkit-keyframes pop {
+            0% { -webkit-transform: scale(0); opacity: 0; }
+            50% { -webkit-transform: scale(1.3); }
+            100% { -webkit-transform: scale(1); opacity: 1; }
+        }
+        @keyframes pop {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .footer-tip {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: rgba(255,255,255,0.3);
+            font-size: 12px;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+    <h1>✨ 幸运大转盘 ✨</h1>
+    <div class="wheel-wrap">
+        <div class="ring"></div>
+        <div class="pointer"></div>
+        <canvas id="wheel" class="wheel"></canvas>
+        <button class="spin-btn" id="spinBtn">开始</button>
+    </div>
+    <div class="result" id="result">点击开始转盘~</div>
+    <div class="footer-tip">长按可分享给好友</div>
+
+    <script>
+        var items = [
+            '国风', '爵士乐', '超流行乐', '酷炫节拍', '古典乐', '离子火花',
+            '海洋之歌', '真实伤害', '心之钢', '五杀摇滚', '摇滚乐', 'K/DA',
+            '电子舞曲', 'R&B', '独立音乐', '情绪摇滚', '作曲人', '乡村音乐',
+            '合成器浪潮', '迪斯科', '哥特', '风之祝福', '即兴说唱', '节奏大师',
+            '流浪乐队', '气氛担当', '探戈灵魂', '旋律之心', '8位电玩乐', '唱片大亨',
+            '制作人', '幻翎BOYS', '怪兽乐队', '经纪人', '花式射手', '编舞师',
+            '非主流', '制作人', '安可', '护卫', '舞者', '法师',
+            '主唱', '合奏', '迅击鼓手', '主宰', '天才'
+        ];
+
+        var colors = [
+            '#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#ff9ff3', '#54a0ff',
+            '#5f27cd', '#00d2d3', '#ff6348', '#feca57', '#48dbfb', '#1dd1a1',
+            '#ff9ff3', '#54a0ff', '#5f27cd', '#00d2d3', '#ff6348', '#feca57',
+            '#48dbfb', '#1dd1a1', '#ff9ff3', '#54a0ff', '#5f27cd', '#00d2d3',
+            '#ff6348', '#feca57', '#48dbfb', '#1dd1a1', '#ff9ff3', '#54a0ff',
+            '#5f27cd', '#00d2d3', '#ff6348', '#feca57', '#48dbfb', '#1dd1a1',
+            '#ff9ff3', '#54a0ff', '#5f27cd', '#00d2d3', '#ff6348', '#feca57',
+            '#48dbfb', '#1dd1a1', '#ff9ff3', '#54a0ff', '#5f27cd', '#00d2d3',
+            '#ff6348'
+        ];
+
+        var canvas = document.getElementById('wheel');
+        var ctx = canvas.getContext('2d');
+        var currentRotation = 0;
+        var isSpinning = false;
+        var total = items.length;
+        var anglePer = 360 / total;
+
+        function resizeCanvas() {
+            var size = canvas.parentElement.clientWidth;
+            var dpr = window.devicePixelRatio || 1;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            canvas.style.width = size + 'px';
+            canvas.style.height = size + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawWheel(size);
+        }
+
+        function drawWheel(size) {
+            var center = size / 2;
+            var radius = size * 0.45;
+            var angleStep = (2 * Math.PI) / total;
+
+            ctx.clearRect(0, 0, size, size);
+
+            for (var i = 0; i < total; i++) {
+                var startAngle = i * angleStep - Math.PI / 2;
+                var endAngle = startAngle + angleStep;
+
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(startAngle + angleStep / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#fff';
+                var fontSize = Math.max(11, Math.floor(size * 0.028));
+                ctx.font = 'bold ' + fontSize + 'px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+                ctx.shadowColor = 'rgba(0,0,0,0.6)';
+                ctx.shadowBlur = 2;
+                ctx.fillText(items[i], radius - 10, 0);
+                ctx.restore();
+            }
+
+            var innerR = size * 0.11;
+            ctx.beginPath();
+            ctx.arc(center, center, innerR, 0, 2 * Math.PI);
+            var gradient = ctx.createRadialGradient(center, center, 0, center, center, innerR);
+            gradient.addColorStop(0, '#2c2c54');
+            gradient.addColorStop(1, '#1a1a2e');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', function() {
+            setTimeout(resizeCanvas, 200);
+        });
+
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            var btn = document.getElementById('spinBtn');
+            btn.setAttribute('disabled', 'disabled');
+            btn.style.pointerEvents = 'none';
+
+            var result = document.getElementById('result');
+            result.textContent = '🎲 转盘转动中...';
+            result.classList.remove('show');
+
+            var randomIndex = Math.floor(Math.random() * total);
+            var extraSpins = 6;
+            var targetAngle = 360 * extraSpins - (randomIndex * anglePer + anglePer / 2);
+            var newRotation = currentRotation + (targetAngle - (currentRotation % 360));
+
+            canvas.style.transition = 'transform 5s cubic-bezier(0.17, 0.67, 0.21, 1), -webkit-transform 5s cubic-bezier(0.17, 0.67, 0.21, 1)';
+            canvas.style.transform = 'rotate(' + newRotation + 'deg)';
+            canvas.style.webkitTransform = 'rotate(' + newRotation + 'deg)';
+            currentRotation = newRotation;
+
+            setTimeout(function() {
+                var winItem = items[randomIndex];
+                result.textContent = '🎉 恭喜获得: ' + winItem + ' 🎉';
+                result.classList.remove('show');
+                void result.offsetWidth;
+                result.classList.add('show');
+                isSpinning = false;
+                btn.removeAttribute('disabled');
+                btn.style.pointerEvents = '';
+            }, 5200);
+        }
+
+        var btn = document.getElementById('spinBtn');
+        btn.addEventListener('click', spin);
+        btn.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            spin();
+        }, { passive: false });
+
+        document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
+        document.addEventListener('touchmove', function(e) {
+            if (e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+    </script>
+</body>
+</html>
